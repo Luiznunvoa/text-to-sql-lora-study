@@ -32,7 +32,7 @@ The experiment uses `Qwen/Qwen2.5-Coder-0.5B-Instruct` with LoRA:
 - Rank: 32, alpha: 64, dropout: 0.05, target modules: all-linear
 - Training examples: 10,000 (see `N_TRAIN` in section 1.2)
 - Epochs: 2, learning rate: 2e-4 (cosine schedule), effective batch size: 32
-- Training: GPU recommended (a 16 GB T4 was used for the recorded run); CPU works but is much slower and may need a smaller `N_TRAIN`
+- Training: GPU recommended (a ~15 GB T4 was used for the recorded run); CPU works but is much slower and may need a smaller `N_TRAIN`
 
 ## Limitations
 
