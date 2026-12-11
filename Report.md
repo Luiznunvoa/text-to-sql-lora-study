@@ -121,6 +121,8 @@ Side-by-side inspection of records where LoRA is correct and both prompting cond
 ### 4.5 Limitations of the evaluation
 
 * **Synthetic data.** Execution accuracy on synthetic rows is an approximation of execution accuracy on real data. The regex predicate extractor handles `col op literal` only; `BETWEEN`, `IN (…)`, `IS NULL` and `HAVING` are not seeded, so queries using them are evaluated on background rows and may be vacuously equal if both return empty results. Three seeds reduce but do not remove this risk.
+* **Repeated-column and `OR` predicates.** `_extract_conditions` keeps only the first predicate per column (`conds.setdefault(col, val)`). For a reference such as `WHERE age > 20 AND age < 40`, the five "satisfying" rows are only guaranteed to meet `age > 20`; the second bound is covered by the boundary pool alone. Those rows also treat every extracted predicate as simultaneous, which misrepresents `OR`: the branches are not exercised separately. In both cases the evaluator is less able to separate equivalent from incorrect predictions. Two test references constrain the same column more than once, one of them through `OR`.
+* **Empty results.** Two queries that both return no rows are counted as matching, which can produce false equivalences. Of the 193 evaluable test references, 5 return no rows on all three seeds (4 in the validation split). They were not excluded from scoring, so at most 5 correct predictions per method, or 2.6 percentage points of execution accuracy, could be vacuous matches.
 * **Reference quality.** Some WikiSQL-derived references are themselves questionable (double-quoted identifiers, literal case mismatches). A prediction that is "more correct" than its reference is scored as wrong.
 * **Single run.** Each configuration was trained and evaluated once with a fixed seed. The Wilson intervals express sampling uncertainty over test records, not variance across training runs.
 * **Checkpoint selection.** The final epoch adapter was used. Selecting on validation execution accuracy rather than cross-entropy would be preferable but was not done.
@@ -134,6 +136,16 @@ The failure mode specific to this task is silent semantic error. An invalid quer
 
 Finally, the training data is CC BY 4.0 and free of personal data, but it reflects Wikipedia's coverage: English-language, Western-centric naming and date conventions. A model fine-tuned on it will be less reliable on schemas and literals that depart from those conventions.
 
+### 4.7 AI assistance reflection
+
+AI tools were used in three parts of this work:
+
+* **Code assistance.** GitHub Copilot was used as a coding assistant while writing the notebook.
+* **Dataset search and evaluation.** AI was used to find candidate datasets and to assess their suitability for the task.
+* **Document review.** AI was used to review the documents of this assignment, including this report.
+
+The experimental design, the reported results and their interpretation remain the author's responsibility.
+
 
 ## 5. Conclusion
 
@@ -143,6 +155,16 @@ The most useful next steps are: replacing the regex predicate extractor with an 
 
 
 ## References
+
+### Literature review
+
+**Benchmarks.** WikiSQL [2] established large-scale Text-to-SQL evaluation with single-table questions over Wikipedia tables and reported execution accuracy alongside logical-form match. Spider [3] moved the task to multi-table, cross-domain databases that are unseen at test time, and BIRD [9] added large databases with noisy real values, where execution-based metrics are central. The dataset used here [1] repackages WikiSQL and Spider questions with their `CREATE TABLE` statements, which is why it inherits WikiSQL's single-table bias (Section 2.1).
+
+**Models.** T5 [10] framed NLP tasks as text-to-text generation, and CodeT5 [11] adapted that encoder-decoder design to code with identifier-aware pre-training. Qwen2.5-Coder [4] is a family of instruction-tuned, decoder-only code models whose smallest member (0.5B) is the backbone of this work. All three were candidates in Section 3.1 and were loaded through the Transformers library [7].
+
+**Adaptation and statistics.** LoRA [5] freezes the pre-trained weights and trains low-rank update matrices, reducing the number of trainable parameters to a small fraction of the model; the PEFT library [6] provides the implementation used here. Confidence intervals for execution accuracy follow Wilson's score interval [8], which behaves better than the normal approximation for proportions on small samples.
+
+### Reference list
 
 1. b-mc2. *sql-create-context* (dataset). Hugging Face, 2023. https://huggingface.co/datasets/b-mc2/sql-create-context. Licence: CC BY 4.0.
 2. Zhong, V., Xiong, C. and Socher, R. *Seq2SQL: Generating Structured Queries from Natural Language using Reinforcement Learning.* arXiv:1709.00103, 2017. (WikiSQL.)
